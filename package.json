@@ -1,0 +1,16 @@
+{
+  "name": "estate-finder-root",
+  "version": "1.0.0",
+  "description": "Root configuration for EstateFinder, a premium Real Estate Property Finder web application",
+  "main": "server/server.js",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix client --legacy-peer-deps && npm install --prefix server",
+    "client": "npm run dev --prefix client",
+    "server": "npm start --prefix server",
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "seed": "npm run seed --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
