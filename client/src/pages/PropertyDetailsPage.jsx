@@ -278,6 +278,32 @@ export default function PropertyDetailsPage() {
             </p>
           </div>
 
+          {/* Property Video Tour */}
+          {data.videoUrl && (
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-150 dark:border-slate-800 space-y-4">
+              <div className="flex items-center gap-2">
+                <Video className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">Property Video Tour</h3>
+              </div>
+              <div className="rounded-2xl overflow-hidden border dark:border-slate-800 bg-slate-950 flex items-center justify-center">
+                {data.videoUrl.includes('youtube.com') || data.videoUrl.includes('youtu.be') || data.videoUrl.includes('vimeo.com') ? (
+                  <iframe
+                    title="Property Video Tour"
+                    src={data.videoUrl}
+                    className="w-full h-80 border-0"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video
+                    src={data.videoUrl}
+                    controls
+                    className="w-full max-h-96 object-contain"
+                  />
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Location Map */}
           <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-150 dark:border-slate-800 space-y-4">
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">Exact Location Map</h3>

@@ -28,18 +28,22 @@ export const createBlog = async (req, res) => {
   try {
     const { title, subtitle, content, category, authorName, authorEmail, coverImage } = req.body;
     
-    if (!title || !content || !authorName) {
-      return res.status(400).json({ message: 'Title, content, and author name are required.' });
+    if (!title || !content) {
+      return res.status(400).json({ message: 'Title and content are required.' });
     }
 
+    const cleanAuthor = authorName && authorName.trim() ? authorName.trim() : 'Anonymous Author';
+
     const newBlog = await Blog.create({
-      title,
-      subtitle: subtitle || '',
-      content,
+      title: title.trim(),
+      subtitle: subtitle ? subtitle.trim() : '',
+      content: content.trim(),
       category: category || 'General',
-      authorName,
-      authorEmail: authorEmail || '',
-      coverImage: coverImage || 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&auto=format&fit=crop&q=80',
+      authorName: cleanAuthor,
+      authorEmail: authorEmail ? authorEmail.trim() : '',
+      coverImage: coverImage && coverImage.trim() 
+        ? coverImage.trim() 
+        : 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&auto=format&fit=crop&q=80',
       likes: 0,
       createdAt: new Date()
     });

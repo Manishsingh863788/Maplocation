@@ -8,34 +8,62 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('token'));
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      if (token) {
-        try {
-          const res = await api.get('/auth/profile');
-          setUser(res.data.user);
-        } catch (err) {
-          console.error('Session verification failed, logging out:', err.message);
-          logout();
-        }
+  const fetchUser = async () => {
+    if (token) {
+      try {
+        const res = await api.get('/auth/profile');
+        setUser(res.data.user);
+      } catch (err) {
+        console.error('Session verification failed, logging out:', err.message);
+        logout();
       }
-      setLoading(false);
-    };
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
     fetchUser();
   }, [token]);
 
   const login = async (email, password) => {
     try {
       const res = await api.post('/auth/login', { email, password });
+
+      if (res.data.twoFactorRequired) {
+        return {
+          success: false,
+          twoFactorRequired: true,
+          tempToken: res.data.tempToken,
+          email: res.data.email,
+          message: res.data.message
+        };
+      }
+
       const { token: userToken, user: userData } = res.data;
       localStorage.setItem('token', userToken);
       setToken(userToken);
       setUser(userData);
-      return { success: true };
+      return { success: true, user: userData };
     } catch (err) {
       return {
         success: false,
-        message: err.response?.data?.message || 'Invalid email or password.'
+        message: err.response?.data?.message || err.message || 'Invalid email or password.'
+      };
+    }
+  };
+
+  const verify2FALogin = async (tempToken, code) => {
+    try {
+      const res = await api.post('/auth/verify-2fa-login', { tempToken, code });
+      const { token: userToken, user: userData } = res.data;
+      localStorage.setItem('token', userToken);
+      setToken(userToken);
+      setUser(userData);
+      return { success: true, user: userData };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || err.message || 'Invalid Google Authenticator code.'
       };
     }
   };
@@ -47,11 +75,11 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('token', userToken);
       setToken(userToken);
       setUser(userData);
-      return { success: true };
+      return { success: true, user: userData };
     } catch (err) {
       return {
         success: false,
-        message: err.response?.data?.message || 'Error registering account.'
+        message: err.response?.data?.message || err.message || 'Error registering account.'
       };
     }
   };
@@ -59,15 +87,62 @@ export const AuthProvider = ({ children }) => {
   const googleLogin = async (googlePayload) => {
     try {
       const res = await api.post('/auth/google', googlePayload);
+      if (res.data.twoFactorRequired) {
+        return {
+          success: false,
+          twoFactorRequired: true,
+          tempToken: res.data.tempToken,
+          email: res.data.email,
+          message: res.data.message
+        };
+      }
       const { token: userToken, user: userData } = res.data;
       localStorage.setItem('token', userToken);
       setToken(userToken);
       setUser(userData);
-      return { success: true };
+      return { success: true, user: userData };
     } catch (err) {
       return {
         success: false,
-        message: err.response?.data?.message || 'Google Auth login failed.'
+        message: err.response?.data?.message || err.message || 'Google Auth login failed.'
+      };
+    }
+  };
+
+  const setup2FA = async () => {
+    try {
+      const res = await api.post('/auth/2fa/setup');
+      return { success: true, data: res.data };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || 'Error initializing 2FA.'
+      };
+    }
+  };
+
+  const verify2FASetup = async (secret, code) => {
+    try {
+      const res = await api.post('/auth/2fa/verify-setup', { secret, code });
+      setUser(res.data.user);
+      return { success: true, message: res.data.message };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || 'Verification failed.'
+      };
+    }
+  };
+
+  const disable2FA = async () => {
+    try {
+      const res = await api.post('/auth/2fa/disable');
+      setUser(res.data.user);
+      return { success: true, message: res.data.message };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || 'Error disabling 2FA.'
       };
     }
   };
@@ -79,7 +154,21 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, googleLogin, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{
+      user,
+      token,
+      loading,
+      login,
+      verify2FALogin,
+      register,
+      googleLogin,
+      setup2FA,
+      verify2FASetup,
+      disable2FA,
+      logout,
+      refreshUser: fetchUser,
+      isAuthenticated: !!user
+    }}>
       {children}
     </AuthContext.Provider>
   );

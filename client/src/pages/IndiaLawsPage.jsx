@@ -472,14 +472,17 @@ export default function IndiaLawsPage() {
   const handleCreateBlogSubmit = async (e) => {
     e.preventDefault();
     setBlogFormError('');
-    if (!newBlogData.title || !newBlogData.content || !newBlogData.authorName) {
-      setBlogFormError('Please fill out all required fields.');
+    if (!newBlogData.title.trim() || !newBlogData.content.trim()) {
+      setBlogFormError('Please fill out Title and Content.');
       return;
     }
 
     try {
       const payload = { ...newBlogData };
-      if (!payload.coverImage.trim()) {
+      if (!payload.authorName || !payload.authorName.trim()) {
+        payload.authorName = user ? user.name : 'Anonymous Author';
+      }
+      if (!payload.coverImage || !payload.coverImage.trim()) {
         payload.coverImage = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&auto=format&fit=crop&q=80';
       }
       await api.post('/blogs', payload);
@@ -488,14 +491,14 @@ export default function IndiaLawsPage() {
         subtitle: '',
         category: 'RERA & Legal',
         content: '',
-        authorName: '',
+        authorName: user ? user.name : '',
         coverImage: ''
       });
       setWriteBlogOpen(false);
       fetchBlogs();
     } catch (err) {
       console.error('Error publishing blog:', err.message);
-      setBlogFormError('Error creating blog. Please try again.');
+      setBlogFormError(err.response?.data?.message || err.message || 'Error creating blog. Please try again.');
     }
   };
 
@@ -1115,28 +1118,28 @@ export default function IndiaLawsPage() {
                     ) : (
                       blogs.map(blog => (
                         <div 
-                          key={blog._id}
+                          key={blog._id || Math.random()}
                           onClick={() => { setSelectedBlog(blog); setReadBlogOpen(true); }}
                           className="p-3.5 border dark:border-slate-800/80 rounded-2xl hover:border-blue-300 dark:hover:border-slate-700 cursor-pointer transition-all flex gap-3.5 bg-white dark:bg-slate-900/40"
                         >
-                          <img src={blog.coverImage} alt={blog.title} className="w-14 h-14 object-cover rounded-xl shrink-0" />
+                          <img src={blog?.coverImage || 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&auto=format&fit=crop&q=80'} alt={blog?.title || 'Blog'} className="w-14 h-14 object-cover rounded-xl shrink-0" />
                           <div className="min-w-0 flex-1 flex flex-col justify-between">
                             <div>
                               <div className="flex justify-between items-center">
-                                <span className="text-[8px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-wider">{blog.category}</span>
-                                <span className="text-[8px] text-slate-400">{new Date(blog.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>
+                                <span className="text-[8px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-wider">{blog?.category || 'General'}</span>
+                                <span className="text-[8px] text-slate-400">{blog?.createdAt ? new Date(blog.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Recent'}</span>
                               </div>
-                              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate mt-0.5">{blog.title}</h4>
-                              <p className="text-[10px] text-slate-450 line-clamp-1 mt-0.5">{blog.subtitle || blog.content}</p>
+                              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate mt-0.5">{blog?.title || 'Untitled Blog'}</h4>
+                              <p className="text-[10px] text-slate-450 line-clamp-1 mt-0.5">{blog?.subtitle || blog?.content || ''}</p>
                             </div>
                             <div className="flex items-center justify-between border-t dark:border-slate-800/50 pt-1 mt-1 text-[9px] text-slate-400">
-                              <span className="font-semibold text-slate-650 dark:text-slate-350">✍️ {blog.authorName}</span>
+                              <span className="font-semibold text-slate-650 dark:text-slate-350">✍️ {blog?.authorName || 'Anonymous Author'}</span>
                               <button 
                                 onClick={(e) => handleLikeBlog(e, blog._id)}
                                 className="flex items-center gap-0.5 text-slate-400 hover:text-rose-500 transition-colors"
                               >
-                                <Heart className={`h-3 w-3 ${blog.likes > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
-                                <span className="font-bold">{blog.likes || 0}</span>
+                                <Heart className={`h-3 w-3 ${blog?.likes > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
+                                <span className="font-bold">{blog?.likes || 0}</span>
                               </button>
                             </div>
                           </div>

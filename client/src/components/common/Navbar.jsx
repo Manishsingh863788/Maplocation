@@ -16,8 +16,10 @@ import {
   Calendar, 
   FileText, 
   Settings, 
-  Shield 
+  Shield,
+  ShieldCheck
 } from 'lucide-react';
+import TwoFactorModal from './TwoFactorModal';
 
 export default function Navbar() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -28,6 +30,7 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
 
   const unreadNotifs = notifications.filter(n => !n.read);
 
@@ -70,6 +73,9 @@ export default function Navbar() {
             </Link>
             <Link to="/" className="text-sm font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors">
               Laws
+            </Link>
+            <Link to="/blogs" className="text-sm font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors">
+              Blogs
             </Link>
           </div>
 
@@ -186,6 +192,13 @@ export default function Navbar() {
                         </Link>
                       )}
                       <button 
+                        onClick={() => { setTwoFactorOpen(true); setProfileOpen(false); }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/50"
+                      >
+                        <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                        2FA Security (Google Auth)
+                      </button>
+                      <button 
                         onClick={handleLogout}
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/20"
                       >
@@ -256,6 +269,13 @@ export default function Navbar() {
           >
             Laws
           </Link>
+          <Link 
+            to="/blogs" 
+            onClick={() => setMobileMenuOpen(false)}
+            className="block text-sm font-medium text-slate-650 dark:text-slate-300"
+          >
+            Blogs
+          </Link>
           
           <div className="border-t pt-3 dark:border-slate-800">
             {isAuthenticated ? (
@@ -303,6 +323,8 @@ export default function Navbar() {
           </div>
         </div>
       )}
+
+      <TwoFactorModal isOpen={twoFactorOpen} onClose={() => setTwoFactorOpen(false)} />
     </nav>
   );
 }

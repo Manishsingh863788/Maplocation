@@ -14,7 +14,8 @@ import {
   Eye, 
   TrendingUp, 
   FileText,
-  MapPin
+  MapPin,
+  Video
 } from 'lucide-react';
 import PropertyCard from '../components/property/PropertyCard';
 
@@ -50,10 +51,12 @@ export default function OwnerDashboard() {
     parkingSpaces: '',
     constructionStatus: 'ready',
     amenities: [],
-    images: []
+    images: [],
+    videoUrl: ''
   });
 
   const [uploading, setUploading] = useState(false);
+  const [videoUploading, setVideoUploading] = useState(false);
   const [imageInput, setImageInput] = useState('');
 
   // Fetch Owner listings
@@ -111,6 +114,31 @@ export default function OwnerDashboard() {
     }
   };
 
+  // Video file upload handler
+  const handleVideoFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setVideoUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await api.post('/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (res.data.url) {
+        setForm((prev) => ({ ...prev, videoUrl: res.data.url }));
+        alert('Video uploaded successfully!');
+      }
+    } catch (err) {
+      console.error('Error uploading video file:', err);
+      alert(err.response?.data?.message || 'Error uploading video file.');
+    } finally {
+      setVideoUploading(false);
+    }
+  };
+
   // Add listing submit
   const handleUploadSubmit = async (e) => {
     e.preventDefault();
@@ -140,6 +168,7 @@ export default function OwnerDashboard() {
           constructionStatus: form.constructionStatus
         },
         amenities: form.amenities,
+        videoUrl: form.videoUrl,
         images: form.images.length > 0 ? form.images : [
           'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800'
         ]
@@ -172,7 +201,8 @@ export default function OwnerDashboard() {
         parkingSpaces: '',
         constructionStatus: 'ready',
         amenities: [],
-        images: []
+        images: [],
+        videoUrl: ''
       });
       setActiveTab('listings');
     } catch (err) {
@@ -483,6 +513,64 @@ export default function OwnerDashboard() {
                       </button>
                     </div>
                   ))}
+                </div>
+              )}
+            </div>
+
+            {/* Property Video Tour Upload */}
+            <div className="border-t border-slate-100 pt-4 dark:border-slate-800 space-y-3">
+              <label className="font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                <Video className="h-4 w-4 text-blue-600" />
+                Property Video Tour (Upload File or Paste Video URL)
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Direct Video File Upload */}
+                <div className="relative border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-center hover:border-blue-500 transition-colors bg-slate-50/50 dark:bg-slate-850/50">
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={handleVideoFileUpload}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                  <div className="space-y-1">
+                    <Upload className="h-6 w-6 text-blue-500 mx-auto" />
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      {videoUploading ? 'Uploading Video...' : 'Click to Upload Video File'}
+                    </p>
+                    <p className="text-[10px] text-slate-400">MP4, WebM, MOV, AVI up to 100MB</p>
+                  </div>
+                </div>
+
+                {/* Video URL Input */}
+                <div className="space-y-2 flex flex-col justify-center">
+                  <label className="text-[11px] font-semibold text-slate-500">Or enter Direct Video Link / URL</label>
+                  <input
+                    type="text"
+                    placeholder="https://example.com/property-tour.mp4"
+                    value={form.videoUrl}
+                    onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:bg-slate-850 dark:border-slate-700 dark:text-slate-200 outline-none text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Video Player Live Preview */}
+              {form.videoUrl && (
+                <div className="mt-3 rounded-2xl overflow-hidden border dark:border-slate-800 bg-black max-w-lg mx-auto relative group">
+                  <video
+                    src={form.videoUrl}
+                    controls
+                    className="w-full max-h-56 object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, videoUrl: '' }))}
+                    className="absolute top-2 right-2 rounded-full bg-rose-600 p-1.5 text-white hover:bg-rose-700 shadow-md"
+                    title="Remove Video"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               )}
             </div>

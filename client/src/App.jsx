@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { SocketProvider } from './context/SocketContext';
@@ -17,10 +17,12 @@ import OwnerDashboard from './pages/OwnerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import InvestmentPage from './pages/InvestmentPage';
 import CoursePage from './pages/CoursePage';
+import BlogPage from './pages/BlogPage';
 
 // Route guards protecting dashboards based on login & roles
 const PrivateRoute = ({ children, allowedRoles = [] }) => {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -31,7 +33,7 @@ const PrivateRoute = ({ children, allowedRoles = [] }) => {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
   if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
@@ -51,6 +53,7 @@ function AppContent() {
           <Route path="/laws" element={<HomePage />} />
           <Route path="/investment" element={<InvestmentPage />} />
           <Route path="/course" element={<CoursePage />} />
+          <Route path="/blogs" element={<BlogPage />} />
           <Route path="/property/:id" element={<PropertyDetailsPage />} />
           <Route path="/compare" element={<ComparePropertiesPage />} />
           <Route path="/login" element={<LoginPage />} />

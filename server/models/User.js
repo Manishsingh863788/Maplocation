@@ -7,7 +7,9 @@ const userSchemaDefinition = {
   role: { type: String, enum: ['buyer', 'owner', 'admin'], default: 'buyer' },
   avatar: { type: String, default: '' },
   phoneNumber: { type: String, default: '' },
-  googleId: { type: String, default: '' }
+  googleId: { type: String, default: '' },
+  isTwoFactorEnabled: { type: Boolean, default: false },
+  twoFactorSecret: { type: String, default: '' }
 };
 
 const User = getModel('User', userSchemaDefinition);

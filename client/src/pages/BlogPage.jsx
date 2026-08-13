@@ -90,15 +90,18 @@ export default function BlogPage() {
     setFormError('');
     setSubmitting(true);
 
-    if (!newBlogData.title.trim() || !newBlogData.content.trim() || !newBlogData.authorName.trim()) {
-      setFormError('Title, content, and author name are required.');
+    if (!newBlogData.title.trim() || !newBlogData.content.trim()) {
+      setFormError('Title and content are required.');
       setSubmitting(false);
       return;
     }
 
     try {
       const payload = { ...newBlogData };
-      if (!payload.coverImage.trim()) {
+      if (!payload.authorName || !payload.authorName.trim()) {
+        payload.authorName = user ? user.name : 'Anonymous Author';
+      }
+      if (!payload.coverImage || !payload.coverImage.trim()) {
         // Assign default cover based on category
         payload.coverImage = payload.category === 'RERA & Legal' 
           ? 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&auto=format&fit=crop&q=80'
@@ -120,12 +123,13 @@ export default function BlogPage() {
         coverImage: ''
       });
       setIsWriteModalOpen(false);
+      setSelectedCategory('All'); // Ensure newly published blog is immediately visible
       
       // Refresh list
-      fetchBlogs();
+      await fetchBlogs();
     } catch (err) {
       console.error('Error creating blog:', err.message);
-      setFormError(err.response?.data?.message || 'Failed to create blog. Please try again.');
+      setFormError(err.response?.data?.message || err.message || 'Failed to create blog. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -210,10 +214,18 @@ export default function BlogPage() {
             <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">Loading property blogs...</p>
           </div>
         ) : filteredBlogs.length === 0 ? (
-          <div className="text-center py-20 bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-3xl">
+          <div className="text-center py-20 bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-3xl space-y-4">
             <BookOpen className="h-12 w-12 text-slate-300 dark:text-slate-600 mx-auto" />
-            <h3 className="mt-4 text-sm font-bold text-slate-700 dark:text-slate-300">No blog posts found</h3>
-            <p className="text-xs text-slate-450 dark:text-slate-500 mt-1">Try resetting your filters or write the first blog for this category!</p>
+            <div>
+              <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300">No blog posts found</h3>
+              <p className="text-xs text-slate-450 dark:text-slate-500 mt-1">Try resetting your filters or write the first blog for this category!</p>
+            </div>
+            <button
+              onClick={() => setIsWriteModalOpen(true)}
+              className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-md cursor-pointer"
+            >
+              <PlusCircle className="h-4 w-4" /> Write a Blog Post
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -241,15 +253,15 @@ export default function BlogPage() {
                 <div className="flex-1 p-5 space-y-3 flex flex-col justify-between">
                   <div className="space-y-2">
                     <h2 className="text-base font-black text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2 leading-snug">
-                      {blog.title}
+                      {blog?.title || 'Untitled Blog'}
                     </h2>
-                    {blog.subtitle && (
+                    {blog?.subtitle && (
                       <p className="text-xs text-slate-550 dark:text-slate-400 line-clamp-2">
                         {blog.subtitle}
                       </p>
                     )}
                     <p className="text-[11px] text-slate-400 line-clamp-3 leading-relaxed">
-                      {blog.content}
+                      {blog?.content || ''}
                     </p>
                   </div>
 
@@ -257,22 +269,24 @@ export default function BlogPage() {
                   <div className="border-t dark:border-slate-800/60 pt-4 mt-2 flex items-center justify-between text-[10px] text-slate-500">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <div className="h-6 w-6 rounded-full bg-slate-100 dark:bg-slate-850 flex items-center justify-center font-bold text-slate-600 dark:text-slate-300 border dark:border-slate-800 uppercase">
-                        {blog.authorName.charAt(0)}
+                        {(blog?.authorName || 'A').charAt(0)}
                       </div>
-                      <span className="font-bold truncate text-slate-750 dark:text-slate-350">{blog.authorName}</span>
+                      <span className="font-bold truncate text-slate-750 dark:text-slate-350">
+                        {blog?.authorName || 'Anonymous Author'}
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-3">
                       <span className="flex items-center gap-1 whitespace-nowrap">
                         <Calendar className="h-3.5 w-3.5" />
-                        {new Date(blog.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
+                        {blog?.createdAt ? new Date(blog.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent'}
                       </span>
                       <button 
                         onClick={(e) => handleLikeBlog(e, blog._id)}
                         className="flex items-center gap-1 text-slate-400 hover:text-rose-500 transition-colors"
                       >
-                        <Heart className={`h-3.5 w-3.5 ${blog.likes > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
-                        <span className="font-bold">{blog.likes || 0}</span>
+                        <Heart className={`h-3.5 w-3.5 ${blog?.likes > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
+                        <span className="font-bold">{blog?.likes || 0}</span>
                       </button>
                     </div>
                   </div>
@@ -445,10 +459,10 @@ export default function BlogPage() {
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
               <div className="flex items-center gap-2">
                 <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-slate-700 dark:text-slate-200 border dark:border-slate-700 uppercase">
-                  {selectedBlog.authorName.charAt(0)}
+                  {(selectedBlog?.authorName || 'A').charAt(0)}
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{selectedBlog.authorName}</p>
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{selectedBlog?.authorName || 'Anonymous Author'}</p>
                   <p className="text-[10px] text-slate-400 font-medium">Author</p>
                 </div>
               </div>
@@ -456,14 +470,14 @@ export default function BlogPage() {
               <div className="flex items-center gap-4 text-xs text-slate-500">
                 <span className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
-                  {new Date(selectedBlog.createdAt).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}
+                  {selectedBlog?.createdAt ? new Date(selectedBlog.createdAt).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) : 'Recent'}
                 </span>
                 <button 
                   onClick={(e) => handleLikeBlog(e, selectedBlog._id)}
                   className="flex items-center gap-1.5 text-slate-550 dark:text-slate-350 bg-rose-50 dark:bg-rose-950/20 px-3 py-1.5 rounded-full hover:bg-rose-100 transition-colors"
                 >
-                  <Heart className={`h-4 w-4 text-rose-500 ${selectedBlog.likes > 0 ? 'fill-rose-500' : ''}`} />
-                  <span className="font-bold text-rose-600 dark:text-rose-455">{selectedBlog.likes || 0} Likes</span>
+                  <Heart className={`h-4 w-4 text-rose-500 ${selectedBlog?.likes > 0 ? 'fill-rose-500' : ''}`} />
+                  <span className="font-bold text-rose-600 dark:text-rose-455">{selectedBlog?.likes || 0} Likes</span>
                 </button>
               </div>
             </div>

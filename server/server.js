@@ -15,6 +15,7 @@ import appointmentRoutes from './routes/appointmentRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import blogRoutes from './routes/blogRoutes.js';
 import courseRoutes from './routes/courseRoutes.js';
+import uploadRoutes from './routes/uploadRoutes.js';
 import Message from './models/Message.js';
 
 // Resolve directory paths for ESM
@@ -39,6 +40,25 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+let dbInitPromise = null;
+const initDb = () => {
+  if (!dbInitPromise) {
+    dbInitPromise = connectDatabase().then(() => seedDatabase());
+  }
+  return dbInitPromise;
+};
+
+// Middleware to ensure DB is connected and seeded before handling request
+app.use(async (req, res, next) => {
+  try {
+    await initDb();
+    next();
+  } catch (err) {
+    console.error('Database initialization failed:', err);
+    res.status(500).json({ message: 'Database initialization failed', error: err.message });
+  }
+});
+
 // Serve static mock files if needed
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
@@ -49,6 +69,7 @@ app.use('/api/appointments', appointmentRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/courses', courseRoutes);
+app.use('/api/upload', uploadRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -133,12 +154,15 @@ io.on('connection', (socket) => {
 // Connect database and run seeder before launching server
 const PORT = process.env.PORT || 5000;
 
-connectDatabase().then(async () => {
-  await seedDatabase();
-  server.listen(PORT, () => {
-    console.log(`🚀 EstateFinder backend running on port ${PORT} (${process.env.MONGODB_URI ? 'MongoDB' : 'Mock DB'})`);
+if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  initDb().then(() => {
+    server.listen(PORT, () => {
+      console.log(`🚀 EstateFinder backend running on port ${PORT} (${process.env.MONGODB_URI ? 'MongoDB' : 'Mock DB'})`);
+    });
+  }).catch(err => {
+    console.error('Failed to start server:', err.message);
   });
-});
+}
 
 export default app;
 
